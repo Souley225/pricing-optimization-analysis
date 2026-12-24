@@ -32,7 +32,7 @@ jobs:
       - name: Prepare the Space files
         run: |
           mkdir space
-          cp -r Dockerfile start.sh requirements.txt .streamlit pricing models data reports space/
+          cp -r Dockerfile start.sh requirements.txt assets .streamlit pricing models data reports space/
           {
             printf '%s\n' '---' 'title: Pricing Optimization' 'emoji: 🏃' 'colorFrom: pink' \
               'colorTo: indigo' 'sdk: docker' 'app_port: 7860' 'pinned: false' '---' ''

@@ -30,9 +30,9 @@ En revanche, les prévisions du modèle ont été vérifiées sur 25 semaines qu
 | Un magasin | Quelles étiquettes poser, et quel produit apporte le gain ? On peut aussi saisir ses propres prix. |
 | Le rayon | Que rapporte chaque produit, et que changent les promotions sur 121 semaines ? |
 | Reports | Si un prix monte, vers quels jus vont les clients ? |
-| Fiabilité | Les prévisions tiennent-elles sur des semaines non vues ? |
+| Le projet | Les prévisions tiennent-elles sur des semaines non vues, comment marche le modèle et comment est-il mis en ligne ? |
 
-Les plans se téléchargent en CSV.
+« Décider » et « Un magasin » lancent leurs calculs à la demande. Les plans se téléchargent en CSV.
 
 ## Méthode
 
