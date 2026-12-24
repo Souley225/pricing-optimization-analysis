@@ -191,7 +191,7 @@ def limits() -> dict[str, float]:
 
 
 def network_page() -> None:
-    st.title("Quels prix changer, et dans quels magasins ?")
+    st.title("Quels prix changer, et dans quels magasins ?")
     st.html(
         '<p class="lead">11 jus d\'orange, 83 supermarchés de Chicago. Le modèle choisit les '
         "11 prix ensemble, car baisser un jus prend des ventes aux autres.</p>"
@@ -450,7 +450,7 @@ def shelf_page() -> None:
         (percent(100 * weeks["margin"].median(), 0), "de marge sur le prix de vente"),
     )
 
-    st.header("Les promotions vendent plus, mais rapportent-elles plus ?")
+    st.header("Les promotions vendent plus, mais rapportent-elles plus ?")
     flat = economics[economics["promo_profit_ratio"] < 1.1]
     st.write(
         f"Pour **{len(flat)} produits sur 11**, les semaines de promotion ne rapportent presque "
@@ -607,7 +607,7 @@ def shelf_page() -> None:
 
 def transfers_page() -> None:
     matrix = load_elasticities()
-    st.title("Si ce prix monte, où vont les clients ?")
+    st.title("Si ce prix monte, où vont les clients ?")
     product = st.selectbox("Le prix qui augmente de 10 %", NAMES)
     effect = 100 * (1.1 ** matrix[product] - 1)
     others = effect.drop(product).sort_values()
@@ -667,7 +667,7 @@ def transfers_page() -> None:
 def reliability_page() -> None:
     results = load_results()
     backtest, gains = results["backtest"], results["profit_gain_pct"]
-    st.title("Peut-on s'y fier ?")
+    st.title("Peut-on s'y fier ?")
     st.html(
         '<p class="lead">Le modèle est entraîné sans les 25 dernières semaines, puis comparé à '
         f"{number(backtest['price_changes'], 0)} variations de prix de plus de 10 % survenues "
@@ -685,7 +685,7 @@ def reliability_page() -> None:
         ),
     )
 
-    st.header("Et si les clients étaient moins sensibles au prix ?")
+    st.header("Et si les clients étaient moins sensibles au prix ?")
     scenarios = {
         "Les 11 prix choisis ensemble": gains["joint"],
         "Le même plan, clients 35 % moins sensibles": gains["joint_weaker_elasticities"],
@@ -713,7 +713,7 @@ def reliability_page() -> None:
     )
     st.caption("Gain de profit moyen des 83 magasins, prix moyen du rayon constant.")
 
-    st.header("Le résultat dépend-il de la méthode ?")
+    st.header("Le résultat dépend-il de la méthode ?")
     labels = {
         "naive": "Régression simple",
         "store_effects": "Comparaison dans le même magasin",
