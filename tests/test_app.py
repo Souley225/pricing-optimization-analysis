@@ -57,6 +57,19 @@ def test_my_prices_are_computed_on_request():
     assert charts(app) > 0
 
 
+def test_a_price_received_just_after_the_click_is_included():
+    app = open_page("store_page", store=2, mode="Choisis par moi")
+    click(app, "Calculer l'effet de mes prix")
+    # Comme une case du tableau encore ouverte au moment de l'appui.
+    app.session_state["prices_request"] = {"store": 2, "prices": []}
+    app.run()
+    assert charts(app) > 0
+    app.session_state["prices_request"] = {"store": 2, "prices": []}
+    app.session_state["prices_request_time"] -= 10
+    app.run()
+    assert charts(app) == 0
+
+
 def test_no_store_is_chosen_at_first():
     app = open_page("store_page")
     assert app.selectbox[0].value is None

@@ -3,6 +3,7 @@
 import base64
 import html
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -88,6 +89,13 @@ h2 {{font-size:1.7rem!important; border-top:3px solid {INK}; padding-top:.7rem!i
   .steps dt {{padding-bottom:0}}
   .steps dd {{border:0; padding-top:.2rem}}
   .stButton button, .stDownloadButton button, .stLinkButton a {{min-height:2.75rem}}
+  /* Zone à toucher plus large que le curseur visible. */
+  .stSlider [role=slider]::after {{content:""; position:absolute; inset:-1rem}}
+  /* Sous 16 px, l'iPhone zoome dans la page quand on modifie un prix. */
+  #portal input {{font-size:16px!important}}
+  .stRadio label {{min-height:2.75rem; align-items:center}}
+  [data-testid=stElementToolbar] {{display:none}}
+  .kpis .main:nth-last-child(3) {{grid-column:1/-1}}
   .st-key-tabs {{display:flex; flex-flow:row nowrap; gap:0; position:fixed; left:0; right:0;
     bottom:0; width:100%; z-index:999990; background:#fff; border-top:1px solid {INK};
     padding:.25rem .25rem calc(.25rem + env(safe-area-inset-bottom))}}
@@ -246,9 +254,16 @@ def limits() -> dict[str, float]:
     return {"max_change": change / 100, "max_index_change": index / 100}
 
 
-def requested(page: str, button: str, payload: dict[str, Any], text: str) -> bool:
-    """Vrai si l'utilisateur a demandé le calcul avec exactement ces réglages."""
+def requested(page: str, button: str, payload: dict[str, Any], text: str, grace: float = 0) -> bool:
+    """Vrai si l'utilisateur a demandé le calcul avec exactement ces réglages.
+
+    `grace` : secondes pendant lesquelles un réglage reçu après l'appui compte encore.
+    """
+    clicked = f"{page}_time"
     if st.button(button, type="primary"):
+        st.session_state[page] = payload
+        st.session_state[clicked] = time.monotonic()
+    elif time.monotonic() - st.session_state.get(clicked, -math.inf) < grace:
         st.session_state[page] = payload
     asked = st.session_state.get(page)
     if asked == payload:
@@ -519,19 +534,19 @@ def store_page() -> None:
             {
                 "Produit": current["name"],
                 "Prix ($)": current["current_price"],
-                "Coût d'achat ($)": current["cost"],
+                "Coût ($)": current["cost"],
             }
         ),
         key=f"prices_{store}",
         hide_index=True,
         width="stretch",
         height="content",
-        disabled=["Produit", "Coût d'achat ($)"],
+        disabled=["Produit", "Coût ($)"],
         column_config={
             "Prix ($)": st.column_config.NumberColumn(
                 min_value=0.5, max_value=20.0, step=0.01, format="%.2f", required=True
             ),
-            "Coût d'achat ($)": st.column_config.NumberColumn(format="%.2f"),
+            "Coût ($)": st.column_config.NumberColumn(format="%.2f"),
         },
     )
     payload = {"store": store, "prices": edited["Prix ($)"].tolist()}
@@ -540,6 +555,8 @@ def store_page() -> None:
         "Calculer l'effet de mes prix",
         payload,
         "Le gain ou la perte de profit s'affichera ici.",
+        # Une case encore ouverte n'envoie son prix qu'après l'appui sur le bouton.
+        grace=2,
     ):
         show_plan(ask("simulate", payload))
 
