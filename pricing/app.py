@@ -192,7 +192,7 @@ def render_reliability() -> None:
     results = load_results()
     backtest, gains = results["backtest"], results["profit_gain_pct"]
 
-    st.subheader("Prévoit-il des semaines qu'il n'a pas vues ?")
+    st.subheader("Prévoit-il des semaines qu'il n'a pas vues ?")
     st.write(
         "Le modèle est entraîné sans les 25 dernières semaines. On regarde ensuite toutes les "
         "variations de prix de plus de 10 % qui ont eu lieu pendant cette période."
@@ -206,7 +206,7 @@ def render_reliability() -> None:
     rank.metric("Accord avec le profit", number(backtest["profit_rank_correlation"], 2))
     rank.caption("Corrélation des rangs, semaine par semaine")
 
-    st.subheader("Le résultat dépend-il de la méthode ?")
+    st.subheader("Le résultat dépend-il de la méthode ?")
     methods = pd.Series(results["elasticity_by_method"]).loc[list(METHODS)]
     fig = go.Figure(
         go.Bar(
@@ -232,7 +232,7 @@ def render_reliability() -> None:
         "pas causale."
     )
 
-    st.subheader("Et si les clients étaient moins sensibles que prévu ?")
+    st.subheader("Et si les clients étaient moins sensibles que prévu ?")
     joint, solo, weaker = st.columns(3)
     joint.metric("Rayon optimisé ensemble", f"{number(gains['joint'], sign=True)} %")
     solo.metric("Produit par produit", f"{number(gains['one_by_one'], sign=True)} %")
