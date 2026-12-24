@@ -1,10 +1,12 @@
 """Interface Streamlit."""
 
+import base64
 import html
 import json
 import os
 import time
 from pathlib import Path
+from textwrap import wrap
 from typing import Any
 
 import httpx
@@ -28,6 +30,8 @@ from pricing.demand import DemandModel
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 RESULTS = Path("reports/results.json")
 GITHUB_URL = "https://github.com/Souley225/pricing-optimization-analysis"
+AUTHOR = "Souleymane Sall"
+LINKEDIN = "https://www.linkedin.com/in/souleymanes-sall"
 
 INK, MUTED, RULE = "#141414", "#63635F", "#D4D4D0"
 YELLOW = "#FFD400"
@@ -52,6 +56,47 @@ h2 {{font-size:1.7rem!important; border-top:3px solid {INK}; padding-top:.7rem!i
 .tag strong {{font:700 2.2rem/1 'Barlow Condensed',sans-serif}}
 .tag s {{color:{MUTED}; font-size:.95rem; margin-left:.35rem}}
 .tag small {{display:block; font-size:.86rem; font-weight:600}}
+.st-key-waiting {{border:2px dashed #A9A9A3; padding:1.2rem 1.4rem; margin-top:.6rem}}
+.steps {{display:grid; grid-template-columns:12rem 1fr; margin:0; max-width:52rem}}
+.steps dt, .steps dd {{margin:0; padding:.8rem 0; border-top:1px solid {RULE}}}
+.steps dt {{font-weight:700}}
+.st-key-profile {{position:fixed; top:.5rem; right:1.2rem; width:auto; z-index:999991}}
+.st-key-profile button {{width:2.75rem; height:2.75rem; min-height:0; padding:0; border-radius:50%;
+  background:{INK}!important; color:#fff!important; border:0}}
+.st-key-profile button p {{font-weight:700; font-size:.95rem}}
+.st-key-profile button > div > div + div {{display:none}}
+.profile a {{display:flex; align-items:center; gap:.7rem; min-height:2.75rem; color:{INK};
+  text-decoration:none}}
+.profile a:hover {{text-decoration:underline}}
+.profile a i {{width:1.25rem; height:1.25rem; background:currentColor}}
+.profile span {{display:block; color:{MUTED}; font-size:.9rem; margin-bottom:.5rem}}
+.st-key-tabs {{display:none}}
+/* Certains graphiques ont une version pour écran étroit : une seule des deux est visible.
+   L'autre garde sa largeur, sinon Plotly la dessine mal quand on tourne le téléphone. */
+@media (min-width:601px) {{[class*=st-key-narrow-] {{position:absolute; width:100%; height:0;
+  overflow:hidden; visibility:hidden}}}}
+@media (max-width:600px) {{[class*=st-key-wide-] {{position:absolute; width:100%; height:0;
+  overflow:hidden; visibility:hidden}}}}
+/* Téléphone et petite tablette : onglets en bas, à portée de pouce. */
+@media (max-width:768px) {{
+  [data-testid=stHeader], [data-testid=stSidebar] {{display:none}}
+  .block-container {{padding:1rem 1rem 7rem}}
+  h1 {{padding:.4rem 3.4rem .6rem 0!important}}
+  .st-key-profile {{position:absolute; top:.7rem; right:1rem}}
+  [data-testid=stHorizontalBlock] {{gap:1rem}}
+  .steps {{grid-template-columns:1fr}}
+  .steps dt {{padding-bottom:0}}
+  .steps dd {{border:0; padding-top:.2rem}}
+  .stButton button, .stDownloadButton button, .stLinkButton a {{min-height:2.75rem}}
+  .st-key-tabs {{display:flex; flex-flow:row nowrap; gap:0; position:fixed; left:0; right:0;
+    bottom:0; width:100%; z-index:999990; background:#fff; border-top:1px solid {INK};
+    padding:.25rem .25rem calc(.25rem + env(safe-area-inset-bottom))}}
+  .st-key-tabs > * {{flex:1 1 0; min-width:0; width:auto!important}}
+  .st-key-tabs a {{flex-direction:column; justify-content:center; gap:.1rem; min-height:3.2rem;
+    padding:.2rem 0; background:none!important; width:100%}}
+  .st-key-tabs a p {{font-size:.8rem; color:{MUTED}}}
+  .st-key-tabs a span {{color:{MUTED}}}
+}}
 </style>"""
 
 
@@ -150,6 +195,20 @@ def draw(fig: go.Figure, height: int, **layout: Any) -> Any:
     return st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
+def draw_both(
+    wide: go.Figure, narrow: go.Figure, name: str, heights: tuple[int, int], **layout: Any
+) -> None:
+    """Même graphique pour écran large et pour téléphone, avec sa hauteur pour chacun."""
+    for size, fig, height in zip(("wide", "narrow"), (wide, narrow), heights, strict=True):
+        with st.container(key=f"{size}-{name}"):
+            draw(fig, height, **{"bargap": 0.4} | layout)
+
+
+def folded(names: list[str]) -> dict[str, Any]:
+    """Graduations sur plusieurs lignes, pour laisser la place aux valeurs sur téléphone."""
+    return {"tickvals": names, "ticktext": ["<br>".join(wrap(name, 20)) for name in names]}
+
+
 def direction(change: pd.Series) -> list[str]:
     return [CUT if value < 0 else RAISE for value in change]
 
@@ -187,6 +246,18 @@ def limits() -> dict[str, float]:
     return {"max_change": change / 100, "max_index_change": index / 100}
 
 
+def requested(page: str, button: str, payload: dict[str, Any], text: str) -> bool:
+    """Vrai si l'utilisateur a demandé le calcul avec exactement ces réglages."""
+    if st.button(button, type="primary"):
+        st.session_state[page] = payload
+    asked = st.session_state.get(page)
+    if asked == payload:
+        return True
+    with st.container(key="waiting"):
+        st.write("Les réglages ont changé. Relancez le calcul." if asked else text)
+    return False
+
+
 # Pages ------------------------------------------------------------------------------------
 
 
@@ -197,6 +268,14 @@ def network_page() -> None:
         "11 prix ensemble, car baisser un jus prend des ventes aux autres.</p>"
     )
     settings = limits()
+    if not requested(
+        "network_request",
+        "Calculer les prix",
+        settings,
+        "Réglez les deux limites puis lancez le calcul. Vous verrez ici le gain estimé, les prix "
+        "à changer et les magasins par lesquels commencer.",
+    ):
+        return
     stores = pd.DataFrame(ask("network", settings)).set_index("store")
     total, current = stores["profit_change"].sum(), stores["current_profit"].sum()
     kpis(
@@ -291,7 +370,10 @@ def network_page() -> None:
         "text/csv",
     )
     if picked["selection"]["rows"]:
-        st.session_state["store"] = int(table.iloc[picked["selection"]["rows"][0]]["Magasin"])
+        store = int(table.iloc[picked["selection"]["rows"][0]]["Magasin"])
+        st.session_state.update(
+            store=store, mode=PROPOSED, store_request={"store": store, **settings}
+        )
         st.switch_page(PAGES["store"])
 
 
@@ -393,26 +475,45 @@ def show_plan(plan: dict[str, Any]) -> None:
         )
 
 
-def pick_store() -> int:
-    return st.selectbox(
-        "Magasin", load_stores(), key="store", format_func=lambda store: f"Magasin n° {store}"
-    )
+PROPOSED, MY_PRICES = "Proposés par le modèle", "Choisis par moi"
+
+
+def store_name(store: int) -> str:
+    return f"Magasin n° {store}"
 
 
 def store_page() -> None:
     st.title("Le plan d'un magasin")
-    store = pick_store()
-    mode = st.radio(
-        "Prix",
-        ["Proposés par le modèle", "Choisis par moi"],
-        horizontal=True,
-        label_visibility="collapsed",
+    store = st.selectbox(
+        "Magasin",
+        load_stores(),
+        index=None,
+        key="store",
+        placeholder="Choisir un magasin",
+        format_func=store_name,
     )
-    if mode == "Proposés par le modèle":
-        show_plan(ask("optimize", {"store": store, **limits()}))
+    mode = st.radio(
+        "Prix", [PROPOSED, MY_PRICES], horizontal=True, key="mode", label_visibility="collapsed"
+    )
+    if store is None:
+        with st.container(key="waiting"):
+            st.write(
+                "Choisissez un magasin. Le modèle peut proposer ses 11 prix, ou calculer l'effet "
+                "des vôtres."
+            )
+        return
+    if mode == PROPOSED:
+        payload = {"store": store, **limits()}
+        if requested(
+            "store_request",
+            "Proposer les prix",
+            payload,
+            "Lancez le calcul pour voir les étiquettes à poser et le gain estimé.",
+        ):
+            show_plan(ask("optimize", payload))
         return
     current = pd.DataFrame(ask("optimize", {"store": store})["products"])
-    st.write("Modifiez un ou plusieurs prix. Tout le rayon est recalculé.")
+    st.write("Modifiez un ou plusieurs prix, puis lancez le calcul pour tout le rayon.")
     edited = st.data_editor(
         pd.DataFrame(
             {
@@ -433,7 +534,14 @@ def store_page() -> None:
             "Coût d'achat ($)": st.column_config.NumberColumn(format="%.2f"),
         },
     )
-    show_plan(ask("simulate", {"store": store, "prices": edited["Prix ($)"].tolist()}))
+    payload = {"store": store, "prices": edited["Prix ($)"].tolist()}
+    if requested(
+        "prices_request",
+        "Calculer l'effet de mes prix",
+        payload,
+        "Le gain ou la perte de profit s'affichera ici.",
+    ):
+        show_plan(ask("simulate", payload))
 
 
 def shelf_page() -> None:
@@ -573,8 +681,9 @@ def shelf_page() -> None:
 
     st.header("Un produit, un magasin")
     left, right = st.columns(2)
-    with left:
-        store = pick_store()
+    stores = load_stores()
+    chosen = st.session_state.get("store") or stores[0]
+    store = left.selectbox("Magasin", stores, stores.index(chosen), format_func=store_name)
     product = right.selectbox("Produit", range(len(NAMES)), format_func=NAMES.__getitem__)
     series = store_prices(history(), store, product)
     fig = go.Figure()
@@ -632,7 +741,11 @@ def transfers_page() -> None:
     )
     edge = 1.35 * others.abs().max()
     fig.update_xaxes(visible=False, range=[min(-edge / 2, 1.4 * others.min()), edge])
-    draw(fig, 400, bargap=0.35)
+    narrow = go.Figure(fig).update_yaxes(folded(list(others.index)))
+    low, high = min(others.min(), 0), others.max()
+    narrow.update_xaxes(range=[low - 0.6 * (high - low), high + 0.3 * (high - low)])
+    margin = {"l": 0, "r": 32, "t": 8, "b": 4}
+    draw_both(fig, narrow, "transfers", (400, 420), bargap=0.35, margin=margin)
     st.caption(
         "Effet d'une hausse durable, estimé par le modèle. Une valeur négative veut dire que les "
         "deux produits baissent ensemble dans les données : cela n'a pas toujours d'explication "
@@ -661,17 +774,28 @@ def transfers_page() -> None:
     )
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(tickangle=-45, showgrid=False)
-    draw(fig, 640)
+    narrow = go.Figure(fig).update_traces(texttemplate="").update_xaxes(tickangle=-90)
+    draw_both(fig, narrow, "matrix", (640, 460))
 
 
-def reliability_page() -> None:
+def project_page() -> None:
     results = load_results()
     backtest, gains = results["backtest"], results["profit_gain_pct"]
-    st.title("Peut-on s'y fier ?")
+    st.title("Le projet")
     st.html(
-        '<p class="lead">Le modèle est entraîné sans les 25 dernières semaines, puis comparé à '
+        '<p class="lead">Choisir les prix d\'un rayon à partir de ventes réelles, de la '
+        "préparation des données à la mise en ligne. Projet de data science et de machine "
+        f"learning réalisé par {AUTHOR}.</p>"
+    )
+    with st.container(horizontal=True):
+        st.link_button("Code sur GitHub", GITHUB_URL)
+        st.link_button("LinkedIn", LINKEDIN)
+
+    st.header("Peut-on s'y fier ?")
+    st.write(
+        "Le modèle est entraîné sans les 25 dernières semaines, puis comparé à "
         f"{number(backtest['price_changes'], 0)} variations de prix de plus de 10 % survenues "
-        "pendant ces semaines.</p>"
+        "pendant ces semaines."
     )
     kpis(
         (
@@ -708,7 +832,9 @@ def reliability_page() -> None:
     )
     fig.update_yaxes(autorange="reversed")
     fig.update_xaxes(visible=False, range=[0, 1.25 * gains["joint"]])
-    draw(fig, 190, bargap=0.4)
+    narrow = go.Figure(fig).update_yaxes(folded(list(scenarios)))
+    narrow.update_xaxes(range=[0, 1.6 * gains["joint"]])
+    draw_both(fig, narrow, "scenarios", (190, 230))
     st.write(
         "Choisir chaque prix séparément ferait perdre de l'argent à "
         f"{results['stores_losing_money']['one_by_one']} magasins sur 83. "
@@ -737,9 +863,11 @@ def reliability_page() -> None:
             hoverinfo="skip",
         )
     )
-    fig.update_yaxes(autorange="reversed")
+    fig.update_yaxes(range=[5.5, -0.9])
     fig.update_xaxes(range=[-3.4, 0.2], title="Effet de 1 % de hausse de prix sur les ventes (%)")
-    draw(fig, 340)
+    narrow = go.Figure(fig).update_yaxes(folded(list(labels.values())))
+    narrow.update_xaxes(range=[-3.7, 0.7], title="Effet de +1 % de prix (%)")
+    draw_both(fig, narrow, "methods", (340, 400))
     st.write(
         "Quatre méthodes donnent environ −2,9 et la plus stricte −1,9. Le contrôle devrait "
         "tomber à zéro, puisqu'un prix futur ne peut pas influencer les ventes d'aujourd'hui. Il "
@@ -753,6 +881,35 @@ def reliability_page() -> None:
         "Les clients sont moins sensibles au prix dans les quartiers où les logements sont chers "
         f"(corrélation de {number(profile['hval150'], 2, sign=True)}) et plus sensibles là où les "
         f"familles nombreuses sont fréquentes ({number(profile['hhlarge'], 2, sign=True)})."
+    )
+
+    st.header("Le modèle")
+    st.write(
+        "Pour chaque jus, une régression log-log relie les ventes aux 11 prix du rayon, aux prix "
+        "des deux semaines précédentes, aux promotions et à la saison. Chaque magasin a sa propre "
+        "sensibilité au prix, ramenée vers la moyenne quand ses données sont peu précises."
+    )
+    st.write(
+        "Un optimiseur sous contraintes (SLSQP) choisit ensuite les 11 prix ensemble, sur 500 "
+        "tirages du modèle, avec une pénalité sur le risque."
+    )
+
+    st.header("De l'entraînement à la mise en ligne")
+    steps = {
+        "Données et modèle": "Une commande DVC prépare les données, entraîne le modèle et "
+        "enregistre les chiffres de cette page.",
+        "Contrôles": "À chaque modification, GitHub Actions vérifie le style, les types et "
+        "lance les tests.",
+        "Mise en ligne": "Si tout passe, l'application est envoyée sur Hugging Face, où elle "
+        "tourne dans Docker.",
+        "API": "L'interface demande ses calculs à une API FastAPI, que d'autres programmes "
+        "peuvent aussi appeler depuis le dépôt.",
+    }
+    rows = "".join(f"<dt>{name}</dt><dd>{text}</dd>" for name, text in steps.items())
+    st.html(f'<dl class="steps">{rows}</dl>')
+    st.caption(
+        "Python, pandas, NumPy, SciPy, LightGBM, Streamlit, Plotly, FastAPI, DVC, pytest, ruff, "
+        "mypy, Docker, GitHub Actions"
     )
 
     st.header("Avant de l'appliquer")
@@ -771,17 +928,55 @@ PAGES = {
     "store": st.Page(store_page, title="Un magasin", url_path="magasin"),
     "shelf": st.Page(shelf_page, title="Le rayon", url_path="rayon"),
     "transfers": st.Page(transfers_page, title="Reports", url_path="reports"),
-    "reliability": st.Page(reliability_page, title="Fiabilité", url_path="fiabilite"),
+    "project": st.Page(project_page, title="Le projet", url_path="projet"),
 }
+# Nom court et icône de chaque page dans la barre du téléphone.
+TABS = {
+    "network": ("Décider", "sell"),
+    "store": ("Magasin", "storefront"),
+    "shelf": ("Rayon", "bar_chart"),
+    "transfers": ("Reports", "swap_horiz"),
+    "project": ("Projet", "info"),
+}
+
+
+def profile_menu() -> None:
+    """Rond en haut à droite de chaque page. Il ouvre les liens de l'auteur."""
+    links = ""
+    for name, link, icon in (
+        ("LinkedIn", LINKEDIN, "linkedin"),
+        ("Code sur GitHub", GITHUB_URL, "github"),
+    ):
+        image = base64.b64encode(Path(f"assets/{icon}.svg").read_bytes()).decode()
+        links += (
+            f'<a href="{link}" target="_blank" rel="noopener"><i style="mask:'
+            f'url(data:image/svg+xml;base64,{image}) center/contain no-repeat"></i>{name}</a>'
+        )
+    initials = "".join(word[0] for word in AUTHOR.split())
+    with st.container(key="profile"), st.popover(initials):
+        st.html(f'<div class="profile"><b>{AUTHOR}</b><span>Auteur du projet</span>{links}</div>')
+
+
+def phone_tabs(current: Any) -> None:
+    with st.container(key="tabs"):
+        for key, (name, icon) in TABS.items():
+            st.page_link(PAGES[key], label=name, icon=f":material/{icon}:")
+    for place, page in enumerate(PAGES.values(), start=1):
+        if page is current:
+            active = f".st-key-tabs > :nth-child({place}) a"
+            st.html(f"<style>{active} p, {active} span {{color:{INK}; font-weight:700}}</style>")
 
 
 def main() -> None:
     st.set_page_config(page_title="Prix du rayon jus d'orange", page_icon="🍊", layout="wide")
     st.html(STYLE)
     # Réaffecter garde ces réglages d'une page à l'autre.
-    for key, default in (("store", load_stores()[0]), ("change", 10), ("index", 0)):
+    for key, default in (("store", None), ("mode", PROPOSED), ("change", 10), ("index", 0)):
         st.session_state[key] = st.session_state.get(key, default)
-    st.navigation(list(PAGES.values()), position="top").run()
+    page = st.navigation(list(PAGES.values()), position="top")
+    profile_menu()
+    page.run()
+    phone_tabs(page)
 
 
 if __name__ == "__main__":
