@@ -1,0 +1,13 @@
+model:
+  n_lags: 2           # semaines de prix passés, pour capter le stockage
+  block_weeks: 4      # taille des grappes temporelles pour l'incertitude
+  prior:              # moyenne et écart-type a priori
+    own: [-2.5, 1.0]
+    cross: [0.1, 0.3]
+    lag: [0.0, 0.5]
+    promo: [0.0, 1.0]
+    season: [0.0, 0.3]
+
+evaluate:
+  test_weeks: 25
+  min_price_change: 0.10

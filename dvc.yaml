@@ -1,57 +1,40 @@
 stages:
-  make_dataset:
-    cmd: python -m src.data.make_dataset
+  data:
+    cmd: python -m pricing.data
     deps:
-      - src/data/make_dataset.py
-      - configs/config.yaml
+      - pricing/data.py
+      - data/orange_juice.parquet
     outs:
-      - data/interim/sales_with_price.parquet
+      - data/panel.parquet
 
-  build_features:
-    cmd: python -m src.features.build_features
+  demand:
+    cmd: python -m pricing.demand
     deps:
-      - src/features/build_features.py
-      - configs/config.yaml
-      - data/interim/sales_with_price.parquet
+      - pricing/demand.py
+      - data/panel.parquet
+    params:
+      - model
     outs:
-      - data/processed/train_features.parquet
-      - data/processed/val_features.parquet
-      - data/processed/test_features.parquet
-
-  train:
-    cmd: python -m src.models.train
-    deps:
-      - src/models/train.py
-      - configs/config.yaml
-      - data/processed/train_features.parquet
-      - data/processed/val_features.parquet
-    # Versionnés avec Git, car l'image du Space les embarque.
-    outs:
-      - models/lightgbm_model.joblib:
-          cache: false
-      - models/scaler.joblib:
-          cache: false
-      - models/feature_names.joblib:
-          cache: false
+      - models/demand.npz:
+          cache: false  # versionné avec Git, l'application en a besoin
 
   evaluate:
-    cmd: python -m src.models.evaluate
+    cmd: python -m pricing.evaluate
     deps:
-      - src/models/evaluate.py
-      - models/lightgbm_model.joblib
-      - models/scaler.joblib
-      - data/processed/test_features.parquet
+      - pricing/evaluate.py
+      - pricing/optimize.py
+      - pricing/robustness.py
+      - data/stores.csv
+      - data/panel.parquet
+      - models/demand.npz
+    params:
+      - evaluate
+      - model
     outs:
-      - reports/figures:
+      - reports/elasticities.png:
           cache: false
-
-  optimize:
-    cmd: python -m src.models.optimize_prices
-    deps:
-      - src/models/optimize_prices.py
-      - configs/config.yaml
-      - models/lightgbm_model.joblib
-      - models/scaler.joblib
-      - data/processed/test_features.parquet
-    outs:
-      - data/processed/recommendations.parquet
+      - reports/backtest.png:
+          cache: false
+    metrics:
+      - reports/results.json:
+          cache: false

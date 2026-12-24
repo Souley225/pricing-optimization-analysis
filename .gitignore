@@ -9,9 +9,6 @@ __pycache__/
 .vscode/
 .idea/
 
-data/
-mlruns/
-mlflow.db
-mlartifacts/
-reports/
-*.log
+data/*
+!data/orange_juice.parquet
+!data/stores.csv

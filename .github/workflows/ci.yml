@@ -18,7 +18,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
-      - run: mypy src
+      - run: mypy pricing
       - run: pytest
 
   deploy:
@@ -32,7 +32,7 @@ jobs:
       - name: Prepare the Space files
         run: |
           mkdir space
-          cp -r Dockerfile start.sh requirements.txt src models space/
+          cp -r Dockerfile start.sh requirements.txt .streamlit pricing models data reports space/
           {
             printf '%s\n' '---' 'title: Pricing Optimization' 'emoji: 🏃' 'colorFrom: pink' \
               'colorTo: indigo' 'sdk: docker' 'app_port: 7860' 'pinned: false' '---' ''

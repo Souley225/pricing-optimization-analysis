@@ -3,42 +3,44 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from src.serving.api import app
+from pricing.api import app
 
 client = TestClient(app)
 
 
-def test_health():
-    assert client.get("/health").json()["status"] == "healthy"
+def test_every_store_gets_a_profitable_plan():
+    for store in client.get("/stores").json():
+        plan = client.post("/optimize", json={"store": store}).json()
+        assert plan["gain_pct"] >= 0
+        assert plan["price_index_change_pct"] <= 0.1
+        assert not any(p["outside_observed_range"] for p in plan["products"])
 
 
-def test_recommendation_respects_constraints():
-    response = client.post(
-        "/recommend_price",
-        json={
-            "product_id": "A",
-            "current_price": 10,
-            "constraints": {"min_price": 9.5, "max_price": 12, "max_change": 0.1},
-        },
-    )
-    assert response.status_code == 200
-    assert 9.5 <= response.json()["recommended_price"] <= 11
+def test_current_prices_change_nothing():
+    products = client.post("/optimize", json={"store": 2}).json()["products"]
+    prices = [p["current_price"] for p in products]
+    plan = client.post("/simulate", json={"store": 2, "prices": prices}).json()
+    assert plan["gain_pct"] == 0
+    assert plan["profit"] == plan["current_profit"]
+
+
+def test_unusual_price_is_flagged():
+    products = client.post("/optimize", json={"store": 2}).json()["products"]
+    prices = [p["current_price"] for p in products]
+    prices[0] = 15
+    plan = client.post("/simulate", json={"store": 2, "prices": prices}).json()
+    assert [p["outside_observed_range"] for p in plan["products"]] == [True] + [False] * 10
+    assert plan["products"][0]["units"] < products[0]["current_units"]
 
 
 @pytest.mark.parametrize(
-    "payload",
+    ("endpoint", "payload", "status"),
     [
-        {"product_id": "A", "current_price": -5},
-        {"product_id": "A", "current_price": 10, "constraints": {"min_price": 50}},
+        ("/optimize", {"store": 9999}, 404),
+        ("/optimize", {"store": 2, "max_change": 2}, 422),
+        ("/simulate", {"store": 2, "prices": [1.0]}, 422),
+        ("/simulate", {"store": 2, "prices": [-1.0] * 11}, 422),
     ],
 )
-def test_invalid_request_is_rejected(payload):
-    assert client.post("/recommend_price", json=payload).status_code == 422
-
-
-def test_simulation_returns_one_result_per_variation():
-    response = client.post(
-        "/simulate",
-        json={"product_id": "A", "current_price": 10, "price_variations": [-0.1, 0, 0.1]},
-    )
-    assert [s["price"] for s in response.json()["simulations"]] == [9, 10, 11]
+def test_invalid_requests(endpoint, payload, status):
+    assert client.post(endpoint, json=payload).status_code == status
