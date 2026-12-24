@@ -3,30 +3,16 @@ stages:
     cmd: python -m src.data.make_dataset
     deps:
       - src/data/make_dataset.py
-      - configs/data.yaml
-      - configs/features.yaml
+      - configs/config.yaml
     outs:
       - data/interim/sales_with_price.parquet
-
-  split_dataset:
-    cmd: python -m src.data.split_dataset
-    deps:
-      - src/data/split_dataset.py
-      - data/interim/sales_with_price.parquet
-      - configs/data.yaml
-    outs:
-      - data/processed/train.parquet
-      - data/processed/val.parquet
-      - data/processed/test.parquet
 
   build_features:
     cmd: python -m src.features.build_features
     deps:
       - src/features/build_features.py
-      - data/processed/train.parquet
-      - data/processed/val.parquet
-      - data/processed/test.parquet
-      - configs/features.yaml
+      - configs/config.yaml
+      - data/interim/sales_with_price.parquet
     outs:
       - data/processed/train_features.parquet
       - data/processed/val_features.parquet
@@ -36,16 +22,16 @@ stages:
     cmd: python -m src.models.train
     deps:
       - src/models/train.py
+      - configs/config.yaml
       - data/processed/train_features.parquet
       - data/processed/val_features.parquet
-      - configs/model.yaml
-      - configs/train.yaml
+    # Versionnés avec Git, car l'image du Space les embarque.
     outs:
-      - models/lightgbm_model.joblib
-      - models/scaler.joblib
-      - models/feature_names.joblib
-    metrics:
-      - mlruns:
+      - models/lightgbm_model.joblib:
+          cache: false
+      - models/scaler.joblib:
+          cache: false
+      - models/feature_names.joblib:
           cache: false
 
   evaluate:
@@ -56,18 +42,16 @@ stages:
       - models/scaler.joblib
       - data/processed/test_features.parquet
     outs:
-      - reports/figures/feature_importance.png:
-          cache: false
-      - reports/figures/predictions_vs_actual.png:
+      - reports/figures:
           cache: false
 
   optimize:
     cmd: python -m src.models.optimize_prices
     deps:
       - src/models/optimize_prices.py
+      - configs/config.yaml
       - models/lightgbm_model.joblib
       - models/scaler.joblib
       - data/processed/test_features.parquet
-      - configs/optimize.yaml
     outs:
-      - data/processed/recommendations/recommendations.parquet
+      - data/processed/recommendations.parquet

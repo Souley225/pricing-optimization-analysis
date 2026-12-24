@@ -1,0 +1,11 @@
+# Entraînement et tests
+-r requirements.txt
+dvc>=3.60
+kaggle>=1.7
+matplotlib>=3.10
+mlflow>=3.8
+mypy>=1.19
+optuna>=4.6
+pyarrow>=22
+pytest>=9.0
+ruff>=0.14
