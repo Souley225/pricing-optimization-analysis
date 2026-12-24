@@ -1,0 +1,35 @@
+{
+  "backtest": {
+    "price_changes": 5264.0,
+    "slope": 1.118,
+    "correlation": 0.848,
+    "direction_accuracy": 0.91,
+    "profit_rank_correlation": 0.802
+  },
+  "sensitivity_by_neighbourhood": {
+    "educ": 0.4,
+    "income": 0.44,
+    "hhlarge": -0.41,
+    "hval150": 0.49
+  },
+  "elasticity_by_method": {
+    "naive": -2.79,
+    "store_effects": -2.94,
+    "full_model": -2.93,
+    "store_and_week_effects": -1.92,
+    "double_ml": -2.89,
+    "placebo_next_week": -0.22
+  },
+  "profit_gain_pct": {
+    "joint": 4.6,
+    "joint_p5": 2.52,
+    "one_by_one": 0.82,
+    "one_by_one_p5": -1.48,
+    "joint_weaker_elasticities": 2.81
+  },
+  "stores_losing_money": {
+    "joint": 0,
+    "one_by_one": 26,
+    "joint_weaker_elasticities": 0
+  }
+}

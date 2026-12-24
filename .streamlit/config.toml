@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#1F3FBF"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F3F1"
+textColor = "#141414"
+borderColor = "#D4D4D0"
+baseRadius = "small"
+showWidgetBorder = true
+font = "Barlow:https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap"
+headingFont = "Barlow Condensed:https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap"
+
+[client]
+toolbarMode = "viewer"
