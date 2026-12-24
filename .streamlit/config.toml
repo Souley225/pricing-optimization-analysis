@@ -1,14 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#8A1C1C"
-backgroundColor = "#FAF8F5"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#111111"
-borderColor = "#D8D3CA"
-baseRadius = "none"
+primaryColor = "#1F3FBF"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F3F1"
+textColor = "#141414"
+borderColor = "#D4D4D0"
+baseRadius = "small"
 showWidgetBorder = true
-font = "Outfit:https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap"
-headingFont = "Playfair Display:https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap"
+font = "Barlow:https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap"
+headingFont = "Barlow Condensed:https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap"
 
 [client]
 toolbarMode = "viewer"

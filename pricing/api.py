@@ -49,7 +49,29 @@ class ProductPlan(BaseModel):
     price: float
     current_units: float
     units: float
+    cost: float
+    lowest_price: float
+    highest_price: float
+    profit_change: float
+    profit_change_p5: float
+    profit_change_p95: float
     outside_observed_range: bool
+
+
+class NetworkRequest(BaseModel):
+    max_change: float = Field(0.10, gt=0, le=0.30)
+    max_index_change: float = Field(0.0, ge=0, le=0.10)
+
+
+class StoreGain(BaseModel):
+    store: int
+    revenue: float
+    current_profit: float
+    profit_change: float
+    gain_pct: float
+    gain_pct_p5: float
+    gain_pct_p95: float
+    price_changes_pct: list[float] = Field(description="Un écart par produit")
 
 
 class Plan(BaseModel):
@@ -74,7 +96,10 @@ def build_plan(state: StoreState, price: np.ndarray, draws: np.ndarray) -> Plan:
     profit = profits(state, price, draws)
     current = float((state.price - state.cost) @ state.volume)
     gain = 100 * (profit / current - 1)
-    units = volumes(state, price, draws).mean(axis=0) / SIZES
+    all_volumes = volumes(state, price, draws)
+    units = all_volumes.mean(axis=0) / SIZES
+    change = all_volumes * (price - state.cost) - state.volume * (state.price - state.cost)
+    low, high = np.quantile(change, [0.05, 0.95], axis=0)
     outside = (price < state.low * 0.999) | (price > state.high * 1.001)
     return Plan(
         products=[
@@ -84,6 +109,12 @@ def build_plan(state: StoreState, price: np.ndarray, draws: np.ndarray) -> Plan:
                 price=round(price[i] * size, 2),
                 current_units=round(state.volume[i] / size, 1),
                 units=round(units[i], 1),
+                cost=round(state.cost[i] * size, 2),
+                lowest_price=round(state.low[i] * size, 2),
+                highest_price=round(state.high[i] * size, 2),
+                profit_change=round(change[:, i].mean(), 2),
+                profit_change_p5=round(low[i], 2),
+                profit_change_p95=round(high[i], 2),
                 outside_observed_range=bool(outside[i]),
             )
             for i, (name, size) in enumerate(PRODUCTS)
@@ -116,6 +147,31 @@ def optimize(request: OptimizeRequest) -> Plan:
     draws = store_draws(model, request.store)
     price = optimize_range(state, draws, request.max_change, request.max_index_change)
     return build_plan(state, price, draws)
+
+
+@app.post("/network")
+def network(request: NetworkRequest) -> list[StoreGain]:
+    """Le même calcul dans les 83 magasins, pour savoir où commencer."""
+    gains = []
+    for store, state in states.items():
+        draws = store_draws(model, store)
+        price = optimize_range(state, draws, request.max_change, request.max_index_change)
+        current = float((state.price - state.cost) @ state.volume)
+        change = profits(state, price, draws) - current
+        low, high = np.quantile(change, [0.05, 0.95])
+        gains.append(
+            StoreGain(
+                store=store,
+                revenue=round(float(state.price @ state.volume), 2),
+                current_profit=round(current, 2),
+                profit_change=round(change.mean(), 2),
+                gain_pct=round(100 * change.mean() / current, 2),
+                gain_pct_p5=round(100 * low / current, 2),
+                gain_pct_p95=round(100 * high / current, 2),
+                price_changes_pct=(100 * (price / state.price - 1)).round(2).tolist(),
+            )
+        )
+    return gains
 
 
 @app.post("/simulate")

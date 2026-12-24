@@ -24,6 +24,20 @@ def test_current_prices_change_nothing():
     assert plan["profit"] == plan["current_profit"]
 
 
+def test_product_effects_add_up_to_the_store_gain():
+    plan = client.post("/optimize", json={"store": 2}).json()
+    total = sum(p["profit_change"] for p in plan["products"])
+    assert total == pytest.approx(plan["profit"] - plan["current_profit"], abs=0.1)
+
+
+def test_network_matches_the_store_plans():
+    network = client.post("/network", json={}).json()
+    assert [row["store"] for row in network] == client.get("/stores").json()
+    plan = client.post("/optimize", json={"store": network[0]["store"]}).json()
+    assert network[0]["gain_pct"] == pytest.approx(plan["gain_pct"], abs=0.06)
+    assert all(row["gain_pct_p5"] <= row["gain_pct"] <= row["gain_pct_p95"] for row in network)
+
+
 def test_unusual_price_is_flagged():
     products = client.post("/optimize", json={"store": 2}).json()["products"]
     prices = [p["current_price"] for p in products]

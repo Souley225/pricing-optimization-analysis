@@ -22,6 +22,18 @@ En revanche, les prévisions du modèle ont été vérifiées sur 25 semaines qu
 
 *Exemple de lecture : si le Tropicana Premium 64 oz augmente de 1 %, ses ventes baissent de 2,5 % et celles du Florida's Natural montent de 0,9 %.*
 
+## L'interface
+
+| Page | Question |
+| --- | --- |
+| Décider | Quels prix changer sur les 83 magasins, et par lesquels commencer ? |
+| Un magasin | Quelles étiquettes poser, et quel produit apporte le gain ? On peut aussi saisir ses propres prix. |
+| Le rayon | Que rapporte chaque produit, et que changent les promotions sur 121 semaines ? |
+| Reports | Si un prix monte, vers quels jus vont les clients ? |
+| Fiabilité | Les prévisions tiennent-elles sur des semaines non vues ? |
+
+Les plans se téléchargent en CSV.
+
 ## Méthode
 
 1. **Demande.** Pour chaque produit, une régression log-log relie les ventes aux 11 prix du rayon, aux prix des deux semaines précédentes (les clients stockent pendant les promotions), aux promotions et à la saison, avec un effet fixe par magasin.
@@ -75,6 +87,7 @@ curl -X POST localhost:8000/optimize -H "Content-Type: application/json" \
 | `pricing/robustness.py` | comparaison des méthodes d'estimation, placebo |
 | `pricing/optimize.py` | optimisation des prix du rayon |
 | `pricing/evaluate.py` | test sur les semaines futures, comparaison des stratégies |
+| `pricing/analytics.py` | indicateurs du rayon : marges, promotions, calendrier des remises |
 | `pricing/api.py`, `pricing/app.py` | API FastAPI et interface Streamlit |
 
 Chaque push sur `master` lance les tests, puis met à jour la démo.
