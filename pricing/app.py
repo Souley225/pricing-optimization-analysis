@@ -41,7 +41,7 @@ h2 {{font-size:1.7rem!important; border-top:3px solid {INK}; padding-top:.7rem!i
 .lead {{font-size:1.15rem; max-width:46rem; margin:0}}
 .kpis {{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 1.6rem}}
 .kpis div {{border-top:1px solid {RULE}; padding:.6rem 0}}
-.kpis b {{font:700 2.1rem/1 'Barlow Condensed'; display:block}}
+.kpis b {{font:700 2.1rem/1 'Barlow Condensed',sans-serif; display:block}}
 .kpis span {{color:{MUTED}; font-size:.92rem}}
 .kpis .main {{background:{YELLOW}; border:0; padding:.7rem .9rem}}
 .kpis .main b {{font-size:3.1rem}} .kpis .main span {{color:{INK}}}
@@ -49,7 +49,7 @@ h2 {{font-size:1.7rem!important; border-top:3px solid {INK}; padding-top:.7rem!i
 .tag {{border:1px solid {INK}; background:#fff; padding:.5rem .6rem .55rem; min-height:128px}}
 .tag.cut {{background:{YELLOW}}}
 .tag p {{margin:0; font-size:.86rem; line-height:1.15; min-height:2.1em}}
-.tag strong {{font:700 2.2rem/1 'Barlow Condensed'}}
+.tag strong {{font:700 2.2rem/1 'Barlow Condensed',sans-serif}}
 .tag s {{color:{MUTED}; font-size:.95rem; margin-left:.35rem}}
 .tag small {{display:block; font-size:.86rem; font-weight:600}}
 </style>"""
@@ -136,7 +136,7 @@ def draw(fig: go.Figure, height: int, **layout: Any) -> Any:
     fig.update_layout(
         height=height,
         margin={"l": 0, "r": 12, "t": 8, "b": 4},
-        font={"family": "Barlow", "size": 14, "color": INK},
+        font={"family": "Barlow, sans-serif", "size": 14, "color": INK},
         plot_bgcolor="#FFFFFF",
         paper_bgcolor="#FFFFFF",
         showlegend=False,
