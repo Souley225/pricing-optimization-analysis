@@ -380,7 +380,7 @@ def show_plan(plan: dict[str, Any]) -> None:
                 "Plus bas pratiqué": products["lowest_price"],
                 "Plus haut pratiqué": products["highest_price"],
                 "Ventes actuelles": products["current_units"],
-                "Ventes prévues": products["units"],
+                "Ventes prédites": products["units"],
                 "Effet sur le profit": products["profit_change"],
             }
         )
@@ -674,14 +674,17 @@ def reliability_page() -> None:
         "pendant ces semaines.</p>"
     )
     kpis(
-        (percent(100 * backtest["direction_accuracy"], 0), "des ventes bougent dans le sens prévu"),
+        (
+            percent(100 * backtest["direction_accuracy"], 0),
+            "des ventes bougent dans le sens prédit",
+        ),
         (
             number(backtest["slope"], 2),
-            "réaction réelle pour 1 prévue. Au-dessus de 1, le modèle est prudent",
+            "réaction réelle pour 1 prédite. Au-dessus de 1, le modèle est prudent",
         ),
         (
             number(backtest["profit_rank_correlation"], 2),
-            "d'accord entre semaines rentables prévues et réelles (1 serait parfait)",
+            "d'accord entre semaines rentables prédites et réelles (1 serait parfait)",
         ),
     )
 
